@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="si"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Friend</title>
+<meta name="claude:search" content="A Friend is a daily timetable and habit tracker in Sinhala with timed quick challenges, quarterly reviews and a progress certificate. You pick a profile, finish tasks with a photo as proof, earn stars and follow a 364-day journey with a small pet-like companion.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;700&family=Noto+Sans+Sinhala:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f4;--card:#fff;--ink:#12343b;--mut:#52727a;--leaf:#0f7c6c;--on:#fff;--sun:#ffc43d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e2227;--card:#173238;--ink:#e6f3f0;--mut:#9dbcbc;--leaf:#4fd1b5;--on:#08201c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e2227;--card:#173238;--ink:#e6f3f0;--mut:#9dbcbc;--leaf:#4fd1b5;--on:#08201c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,"Noto Sans Sinhala",system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+h1,h2{font-family:'Baloo 2',system-ui,sans-serif;line-height:1.2;margin:8px 0}
+label{display:block;margin:12px 0;font-weight:700}
+select,input[type=text]{display:block;width:100%;padding:11px;margin-top:4px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mut);border-radius:10px}
+button,.btn{font:700 15px Nunito,sans-serif;border:0;border-radius:999px;padding:10px 16px;background:var(--leaf);color:var(--on);cursor:pointer}
+.pet{display:flex;gap:12px;align-items:center}.face{font-size:64px}
+.task{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);padding:12px;border-radius:14px;margin:8px 0}
+.task small{display:block;color:var(--mut)}
+.task input{position:absolute;opacity:0;width:1px;height:1px}
+.task img{width:44px;height:44px;object-fit:cover;border-radius:10px}
+.btn:focus-within{outline:3px solid var(--sun)}
+.days{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+.days i{aspect-ratio:1;border-radius:3px;background:var(--card)}
+.days i.on{background:var(--sun)}
+.box{background:var(--card);border:2px solid var(--sun);border-radius:14px;padding:12px;margin:8px 0}textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border-radius:10px;padding:8px}canvas{width:100%;border-radius:10px}
+.link{background:none;color:var(--mut);text-decoration:underline;padding:8px 0}
+body{background:radial-gradient(circle at 0 0,#ffc43d40,transparent 45%),radial-gradient(circle at 100% 30%,#7c6cff30,transparent 45%),var(--bg);min-height:100vh}button,.btn{background:linear-gradient(135deg,var(--leaf),#3b8fd9);box-shadow:0 4px 10px #0003}button:active,.btn:active{transform:scale(.95)}.link{box-shadow:none;background:none}.task{box-shadow:0 3px 12px #0000001a;border-left:5px solid var(--sun)}.cover{height:130px;border-radius:20px;background:linear-gradient(135deg,#7c6cff,#ff7a90,#ffc43d) center/cover;display:flex;align-items:flex-end;padding:12px;color:#fff;font:700 18px 'Baloo 2',sans-serif;text-shadow:0 1px 4px #000a}
+</style></head><body><p style="text-align:right;margin:0;padding:8px 16px"><select id="lang" aria-label="Language" style="display:inline-block;width:auto"><option value="si">සිංහල</option><option value="en">English</option><option value="ta">தமிழ்</option></select></p><main id="app"></main>
+<script>
+const KEY='afriend1',app=document.getElementById('app');
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const photos={};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const day=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const TR={'Wathura bonna':'වතුර බොන්න','Paadam karanna':'පාඩම් කරන්න','Wadagathma weda karanna':'වැදගත්ම වැඩේ කරන්න','Aluth skill ekak igena ganna':'අලුත් දෙයක් ඉගෙන ගන්න','Exercise':'ව්‍යායාම','Hoda purudda':'හොඳ පුරුද්ද','Pawule ayath ekka katha karanna':'පවුලේ අය එක්ක කතා කරන්න','Adarei kiyana ayata welawak denna':'ආදරණීයයන්ට වෙලාවක් දෙන්න','Welawata nidaganna':'වෙලාවට නිදාගන්න','Ude negitta gaman':'උදේ නැගිටපු ගමන්','Vinadi 45k, passe podi viwekayak':'විනාඩි 45ක්, පස්සේ විවේකයක්','Wadata patan gannakotama':'වැඩ පටන් ගන්නකොටම','Vinadi 45k':'විනාඩි 45ක්','Vinadi 20k, walk ekak unath hari':'විනාඩි 20ක්, ඇවිදීමක් වුණත් හරි','Pothak kiyawanna pitu 5k':'පොතක පිටු 5ක් කියවන්න','Vinadi 15k':'විනාඩි 15ක්','Paya 8–10k ninda':'පැය 8–10ක නින්ද','Paya 7–9k ninda':'පැය 7–9ක නින්ද','Oyage purudda':'ඔයාගේ පුරුද්ද'};
+const tr=x=>TR[x]||x;
+const sel=(id,label,o)=>`<label>${label}<select id="${id}">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`;
+function tasks(){
+ const p=S.p,young=p.age==='18 ta adu';
+ const t=[['Wathura bonna','Ude negitta gaman'],
+ p.job==='Student'?['Paadam karanna','Vinadi 45k, passe podi viwekayak']:p.job==='Job karanawa'?['Wadagathma weda karanna','Wadata patan gannakotama']:['Aluth skill ekak igena ganna','Vinadi 45k'],
+ ['Exercise','Vinadi 20k, walk ekak unath hari'],
+ ['Hoda purudda','Pothak kiyawanna pitu 5k'],
+ p.rel==='Na'?['Pawule ayath ekka katha karanna','Vinadi 15k']:['Adarei kiyana ayata welawak denna','Vinadi 15k'],
+ ['Welawata nidaganna',young?'Paya 8–10k ninda':'Paya 7–9k ninda']];
+ if(p.age==='5–12')return [['Wathura bonna','උදේ නැගිටපු ගමන්'],['පොතක් කියවන්න','විනාඩි 15ක්'],['සෙල්ලම් කරන්න','එළියේ විනාඩි 30ක්'],['ගෙදර පොඩි වැඩකට උදව් වෙන්න','බඩු අස් කරන්න'],['කැටයට සල්ලි දාන්න','අම්මා හෝ තාත්තා එක්ක'],['Welawata nidaganna','පැය 9–11ක නින්ද']].concat(S.own.map(n=>[n,'Oyage purudda']));
+ if(p.age==='60+')return [['Wathura bonna','උදේ නැගිටපු ගමන්'],['සැහැල්ලු ඇවිදීමක්','පහසු විදිහට'],['කැමති දෙයක් කරන්න','විවේකයෙන්'],['Pawule ayath ekka katha karanna','Vinadi 15k'],['Welawata nidaganna','Paya 7–9k ninda']].concat(S.own.map(n=>[n,'Oyage purudda']));
+ return t.concat(S.own.map(n=>[n,'Oyage purudda']));
+}
+function setup(){
+ app.innerHTML=`<h1>A Friend</h1><p>මට ඔයාව ටිකක් අඳුරවලා දෙන්න.</p>
+ ${sel('age','වයස',[['18 ta adu','18ට අඩු'],['18–25','18–25'],['26–40','26–40'],['41–60','41–60'],['60+','60ට වැඩි (විවේක මාදිලිය)'],['5–12','5–12 (මාපියන් සමඟ)']])}${sel('job','ඔයා මොනවද කරන්නේ?',[['Student','ඉගෙන ගන්නවා'],['Job karanawa','රැකියාවක් කරනවා'],['Wena','වෙනත් / රැකියා හොයනවා']])}
+ ${sel('rel','සම්බන්ධතාවය',[['Na','නැහැ'],['Ow','පෙම්වතෙක් / පෙම්වතියක් ඉන්නවා'],['Married','විවාහකයි']])}<button id="go">මගේ කාලසටහන හදන්න</button>`;
+ go.onclick=()=>{S={p:{age:age.value,job:job.value,rel:rel.value},done:{},own:[]};save();editTimes()};
+}
+function home(){
+ const k=day(),d=S.done[k]||[],t=tasks();
+ const stars=total(),n=Object.keys(S.done).length;
+ const cells=[...Array(28)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-27+i);return `<i class="${S.done[day(x)]?'on':''}"></i>`}).join('');
+ const msg=d.length===0?'ආයුබෝවන්! පොඩි එකකින් පටන් ගමු.':d.length<t.length?'නියමයි! තව එකක් කරමු.':'අද ඔක්කොම ඉවරයි. ගොඩක් සතුටුයි!';
+ app.innerHTML=`<div class="cover" ${S.cover?`style="background-image:url(${S.cover})"`:''}>🔥 දිගටම දවස් ${streak()} · ${DAILY[new Date().getDate()%DAILY.length]}</div><p><label class="btn">🖼️ Cover ෆොටෝ<input type="file" accept="image/*" id="cov" hidden></label> <button id="pw">🔒 Password</button></p><div class="pet"><div class="face">${d.length===0?'🐣':d.length<t.length?'🐥':'🦚'}</div><div><h2>${msg}</h2>${reveal()?`⭐ ${stars} ${stars>=100?'🏆 ශූරයා':stars>=30?'🥈 නොනවතින':stars>=7?'🥉 හොඳ ආරම්භයක්':''}`:'🎁 තරු ගණන රහසක්! මාසේ අන්තිම දවසේ බලන්න.'}</div></div>
+ <div id="alert"></div><p><button id="try">🚨 ඉක්මන් අභියෝගයක්</button> <button id="rev">📊 සාරාංශය${due()?' (දැන් බලන්න)':''}</button> <button id="cert">🏅 සහතිකය</button></p>${S.p.age==='60+'?'<div class="box">ඔයා දැන් ගෙදරට ඇවිත් 🌿 හෙමින්, විවේකයෙන් ඉන්න කාලයක්.</div>':''}<p><button id="mon">💰 සල්ලි සහ ඉතුරුම්</button></p>${goalBox()}${S.strong||S.improve?`<div class="box">💪 ${esc(S.strong||'–')}<br>🌱 ${esc(S.improve||'–')}</div>`:''}<h2>අද කාලසටහන</h2>${table()}<p><button id="ett">⏰ මගේ වෙලාවල් දාන්න</button></p><h2>අද</h2>${t.map((x,i)=>`<div class="task"><span><b>${esc(tr(x[0]))}</b><small>${tr(x[1])}</small></span>${d.includes(x[0])?(photos[x[0]]?`<img alt="සාක්ෂි ඡායාරූපය" src="${photos[x[0]]}">`:'⭐'):`<label class="btn" style="margin:0">📷 ෆොටෝ<input type="file" accept="image/*" data-i="${i}"></label>`}</div>`).join('')}
+ <label>තව පුරුද්දක් එකතු කරන්න<input type="text" id="own" maxlength="60"></label><button id="add">එකතු කරන්න</button>
+ <h2>දවස් ${n} / 364</h2><div class="days">${cells}</div><p><small>අන්තිම දවස් 28. ෆොටෝ ෆෝන් එකෙන් පිටතට යන්නේ නැහැ, පිටුව වැහුවම මැකෙනවා. තරු ඉතුරු වෙනවා. ඇලර්ට් එන්නේ මේ පිටුව විවෘතව තියෙද්දී විතරයි.</small></p>
+ <button class="link" id="reset">විස්තර වෙනස් කරන්න</button>`;
+ app.querySelectorAll('input[type=file]').forEach(f=>f.onchange=()=>{if(!f.files[0])return;const name=t[f.dataset.i][0];photos[name]=URL.createObjectURL(f.files[0]);const now=day();S.done[now]=[...new Set([...(S.done[now]||[]),name])];save();home()});
+ document.getElementById('try').onclick=challenge;rev.onclick=review;pw.onclick=setPin;cov.onchange=()=>setCover(cov.files[0]);ett.onclick=editTimes;mon.onclick=money;gl.onclick=goals;app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const x=S.goals[b.dataset.g];x.pct=Math.min(100,x.pct+10);x.at=Date.now();S.bonus=(S.bonus||0)+1;save();home()});cert.onclick=certificate;drawAlert();
+ add.onclick=()=>{const v=own.value.trim();if(v&&!tasks().some(x=>x[0]===v)){S.own.push(v);save();home()}};
+ reset.onclick=()=>{const old=S;setup();go.onclick=()=>{S={...old,p:{age:age.value,job:job.value,rel:rel.value}};save();home()}};
+}
+const total=()=>Object.values(S.done).reduce((a,x)=>a+x.length,0)+(S.bonus||0);
+const first=()=>Math.min(Date.now(),...Object.keys(S.done).map(k=>new Date(...k.split('-').map((v,i)=>i==1?v-1:+v)).getTime()));
+const due=()=>Date.now()-(S.lastSum||first())>90*864e5;
+let live=null,note='';
+const Q=['වතුර වීදුරුවක් බොන්න','නැගිටලා ඇඟ දිගහරින්න','ගැඹුරු හුස්ම 5ක් ගන්න','මේසේ පොඩ්ඩක් අස් කරන්න','ඔයාට හොඳට පුළුවන් දක්ෂතාවයක් කියන්න','අද ඉගෙන ගත්ත අලුත් දෙයක් කියන්න','ගිනි ගත්තොත් මුලින්ම කරන දේ කියන්න','OTP අංකයක් කාටවත් දෙන්න හොඳද? හේතුව කියන්න','ආසම දෙයක් ගන්න කලින් දවසක් හිතන්නේ ඇයි?'];
+function challenge(){live={q:Q[Math.random()*Q.length|0],end:Date.now()+30000};note='';drawAlert()}
+function drawAlert(){
+ const el=document.getElementById('alert');if(!el)return;
+ if(live&&Date.now()>live.end){live=null;note='වෙලාව ඉවරයි. ඊළඟ එක අල්ලමු.'}
+ if(!live){el.textContent=note;return}
+ if(!document.getElementById('ok')){el.innerHTML=`<div class="box" role="alert"><b>🚨 ${live.q}</b><p>තත්පර <span id="sec"></span>. වාහනයක් පදවනවා නම් නොසලකා හරින්න.</p><button id="ok">කළා ⭐</button></div>`;
+ ok.onclick=()=>{if(live&&Date.now()<=live.end){S.bonus=(S.bonus||0)+1;save();live=null;note='නියමයි! ⭐ එකක් ලැබුණා.';home()}}}
+ sec.textContent=Math.ceil((live.end-Date.now())/1000);
+}
+setInterval(drawAlert,500);
+function auto(){setTimeout(()=>{const h=new Date().getHours();if(S&&!document.hidden&&h>=8&&h<21&&document.getElementById('alert'))challenge();auto()},(30+Math.random()*60)*6e4)}
+auto();
+function counts(from,to){const c={};for(let i=from;i<to;i++){const d=new Date();d.setDate(d.getDate()-i);(S.done[day(d)]||[]).forEach(n=>c[n]=(c[n]||0)+1)}return c}
+function review(){
+ const now=counts(0,60),old=counts(60,120),enough=Date.now()-first()>90*864e5;
+ app.innerHTML=`<h1>සාරාංශය</h1><p>පසුගිය මාස 4. ${enough?'':'තවම මාස 3ක දත්ත නැති නිසා සැසඳීම සම්පූර්ණ නැහැ.'}</p>${tasks().map(t=>{const a=now[t[0]]||0,b=old[t[0]]||0;return `<div class="task"><b>${esc(tr(t[0]))}</b><span>${a+b} වතාවක් ${enough?(a>=b&&a?'💪 රැකගත්තා':'📉 අඩු වුණා'):''}</span></div>`}).join('')}
+ <label>අලුතින් ඉගෙන ගත්තේ මොකක්ද?<textarea id="q1">${esc(S.q1||'')}</textarea></label><label>මඟහැරුණේ මොකක්ද, ඇයි?<textarea id="q2">${esc(S.q2||'')}</textarea></label><button id="ok2">සුරකින්න</button>`;
+ ok2.onclick=()=>{S.q1=q1.value;S.q2=q2.value;S.lastSum=Date.now();save();home()};
+}
+function certificate(){
+ app.innerHTML=`<canvas id="cv" width="900" height="640"></canvas><p><button id="dl">බාගත කරන්න</button> <button id="back">ආපසු</button></p><p id="st"></p>`;
+ const g=cv.getContext('2d'),say=(t,y,z)=>{g.font=`700 ${z}px "Noto Sans Sinhala",sans-serif`;g.fillText(t,450,y)};
+ const draw=()=>{g.fillStyle='#fff';g.fillRect(0,0,900,640);g.strokeStyle='#ffc43d';g.lineWidth=16;g.strokeRect(24,24,852,592);g.fillStyle='#12343b';g.textAlign='center';
+ say('A Friend ප්‍රගති සහතිකය 🏅',130,44);say('වෙහෙස මහන්සිය සහ වගකීම අගය කරමින්',210,30);say(reveal()?'⭐ තරු '+total():'⭐ තරු: මාසේ අන්තිමට',310,reveal()?60:34);say('සක්‍රිය දවස් '+Object.keys(S.done).length,390,34);say(day(),480,26);say('තමන් සටහන් කළ දත්ත මත පදනම් වේ',560,22)};
+ draw();document.fonts.ready.then(draw);back.onclick=home;
+ dl.onclick=()=>cv.toBlob(async b=>{try{const d=window.claude&&await claude.use('downloads');if(d)await d.save({filename:'a-friend-certificate.png',data:b});else{const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='a-friend-certificate.png';l.click()}}catch(e){st.textContent='බාගත වුණේ නැහැ. Screenshot එකක් ගන්න.'}});
+}
+const mins=v=>{const [h,m]=v.split(':');return +h*60+ +m};
+const clock=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+function table(){
+ const c=S.tt;if(!c)return '<p>ඔයාගේ වෙලාවල් දුන්නම කාලසටහන හැදෙනවා.</p>';
+ const w=mins(c.wake),at=v=>{const n=mins(v);return n<w?n+1440:n};
+ const bed=at(c.sleep)===w?w+1440:at(c.sleep),rows=[[w,w+10,'නැගිටලා වතුර බොන්න']];
+ const add=(a,b,n)=>rows.push([a,b<=a?b+1440:b,n]);
+ const dow=new Date().getDay(),on=c.days==='7'||(dow>0&&(dow<6||c.days==='6'));
+ if(on&&c.from&&c.to)add(at(c.from),at(c.to),S.p.job==='Student'?'ඉගෙනීම':S.p.job==='Job karanawa'?'රැකියාව':'ප්‍රධාන වැඩ');
+ c.extra.split('\n').forEach(l=>{const m=l.match(/^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s+(.+)$/);if(m)add(at(m[1]),at(m[2]),m[3])});
+ const left=[];
+ const fit=(want,len,n)=>{const free=t=>t>=w&&t+len<=bed&&!rows.some(r=>t<r[1]&&t+len>r[0]);for(let i=0;i<1440;i+=5){for(const t of [want+i,want-i])if(free(t))return rows.push([t,t+len,n])}left.push(n)};
+ fit(w+10,20,'ව්‍යායාම');fit(w+35,25,'උදේ කෑම');fit(Math.max(750,w+240),30,'දවල් කෑම');fit(1170,30,'රෑ කෑම');
+ if(!on||!c.from||!c.to)fit(w+120,45,'අලුත් දෙයක් ඉගෙන ගන්න');
+ fit(1200,15,'ආදරණීයයන් එක්ක කතා කරන්න');fit(bed-45,20,'පොතක් කියවන්න');
+ S.own.forEach(n=>fit(1080,15,n));
+ const short=w+1440-bed<(S.p.age==='18 ta adu'?480:420);
+ return rows.sort((a,b)=>a[0]-b[0]).map(r=>`<div class="task"><b>${clock(r[0])}–${clock(r[1])}</b><span>${esc(r[2])}</span></div>`).join('')+`<div class="task"><b>${clock(bed)}</b><span>නිදාගන්න</span></div>`+(left.length?`<p>ඉඩ මදි වුණා: ${esc(left.join(', '))}</p>`:'')+(short?'<p>නින්දට තියෙන වෙලාව මදි. පුළුවන් නම් කලින් නිදාගන්න.</p>':'');
+}
+function editTimes(){
+ const c=S.tt||{wake:'06:00',sleep:'22:00',from:'08:00',to:'17:00',days:'5',extra:''};
+ const f=(id,l)=>`<label>${l}<input type="time" id="${id}" value="${c[id]}"></label>`;
+ app.innerHTML=`<h1>මගේ වෙලාවල්</h1>${f('wake','නැගිටින වෙලාව')}${f('sleep','නිදාගන්න වෙලාව')}${f('from','පාසල / රැකියාව පටන් ගන්න')}${f('to','ඉවර වෙන්න')}${sel('dd','වැඩ දවස්',[['5','සඳුදා–සිකුරාදා'],['6','සඳුදා–සෙනසුරාදා'],['7','හැමදාම']])}<label>ටියුෂන් ඇතුළු වෙනත් වැඩ (පේළියකට එකක්, උදා: 18:00-19:00 පන්තිය)<textarea id="ex" rows="4">${esc(c.extra)}</textarea></label><label>හොඳට කරන දේ / දක්ෂතා<textarea id="st1" rows="2">${esc(S.strong||'')}</textarea></label><label>තව දියුණු කරගන්න ඕන දේ<textarea id="im1" rows="2">${esc(S.improve||'')}</textarea></label><button id="sv">කාලසටහන හදන්න</button>`;
+ dd.value=c.days;
+ sv.onclick=()=>{if(!wake.value||!sleep.value)return;S.tt={wake:wake.value,sleep:sleep.value,from:from.value,to:to.value,days:dd.value,extra:ex.value};S.strong=st1.value;S.im1=undefined;S.improve=im1.value;save();S.goals?home():goals()};
+}
+function money(){
+ const kid=S.p.age==='5–12',d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1);
+ S.money=S.money||{};const m=S.money[k]=S.money[k]||{inc:0,loan:0,lease:0,other:0,goal:0,saved:[]};
+ const f=(id,l)=>`<label>${l}<input type="number" inputmode="numeric" min="0" id="${id}" value="${m[id]||''}" style="display:block;width:100%;padding:11px;font:inherit"></label>`;
+ const sum=m.saved.reduce((a,x)=>a+x,0),left=m.inc-m.loan-m.lease-m.other;
+ app.innerHTML=`<h1>💰 මේ මාසේ</h1>${f('inc',kid?'ලැබුණු මුදල':'පඩිය / ආදායම')}${kid?'':f('loan','ණය වාරික')+f('lease','ලීසිං')+f('other','අනිවාර්ය වියදම් / බිල්')}${f('goal','ඉතුරු කරන්න හිතන ගාණ')}<button id="ms">සුරකින්න</button>
+ <div class="box">${kid?'':`ගෙවීම් වලට පස්සේ ඉතුරු: <b>${left}</b><br>`}ඉතුරු කළා: <b>${sum}</b> / ${m.goal}${m.goal&&sum>=m.goal?' 🎉':''}${!kid&&m.goal>left?'<br>ඉලක්කය ඉතුරු ගාණට වඩා වැඩියි.':''}</div>
+ ${f('add1','අද ඉතුරු කළ ගාණ')}<label>බිල් / රිසිට් ෆොටෝ (අවශ්‍ය නම්)<input type="file" accept="image/*" id="bill"></label><img id="pv" alt="" style="max-width:100%"><p><button id="ad">ඉතුරුම එකතු කරන්න ⭐</button> <button id="bk">ආපසු</button></p>
+ <p><small>මේ විස්තර මේ browser එකේ විතරයි තියෙන්නේ. ගිණුම් අංක, PIN, OTP ලියන්න එපා.</small></p>`;
+ bill.onchange=()=>{if(bill.files[0])pv.src=URL.createObjectURL(bill.files[0])};
+ ms.onclick=()=>{['inc','loan','lease','other','goal'].forEach(i=>{const e=document.getElementById(i);if(e)m[i]=+e.value||0});save();money()};
+ ad.onclick=()=>{const v=+add1.value;if(v>0){m.saved.push(v);S.bonus=(S.bonus||0)+1;save();money()}};
+ bk.onclick=home;
+}
+const TIPS={'ඉගෙනීම':'විෂය කොටස් වලට කඩා සතියකට එකක් ඉවර කරන්න.','රැකියාව':'CV එක හදලා සතියකට අවස්ථා කිහිපයක් බලන්න.','සල්ලි':'පඩිය ආව ගමන් ඉතුරු කොටස වෙන් කරන්න.','සෞඛ්‍ය':'පොඩියට පටන් ගෙන සතියට දවස් 3ක් කරන්න.','කුසලතා':'දවසට විනාඩි 30ක් පුහුණු වෙන්න.'};
+function goalBox(){
+ return '<h2>🎯 2027 ඉලක්ක</h2>'+(S.goals||[]).map((x,i)=>`<div class="task"><span><b>${i+1}. ${esc(x.t)}</b><small>${x.pct===100?'🏆 ජයග්‍රහණයක්!':x.pct+'% – '+esc(x.step||TIPS[x.type])}</small>${x.pct<100&&Date.now()-x.at>7*864e5?'<small>⏰ සතියක් වුණා. අද පොඩි පියවරක් නිමු?</small>':''}</span>${x.pct<100?`<button data-g="${i}">+10%</button>`:''}</div>`).join('')+'<p><button id="gl">ඉලක්ක හදන්න</button></p>';
+}
+function goals(){
+ const old=S.goals||[];
+ app.innerHTML='<h1>🎯 2027 ප්‍රධාන ඉලක්ක</h1>'+[0,1,2].map(i=>{const x=old[i]||{};return `<label>ඉලක්කය ${i+1}<input type="text" id="g${i}" value="${esc(x.t||'')}"></label>${sel('k'+i,'වර්ගය',Object.keys(TIPS).map(k=>[k,k]))}<label>පළවෙනි පොඩි පියවර<input type="text" id="s${i}" value="${esc(x.step||'')}"></label>`}).join('')+'<button id="gs">සුරකින්න</button>';
+ const v=id=>document.getElementById(id);
+ old.forEach((x,i)=>v('k'+i).value=x.type);
+ gs.onclick=()=>{S.goals=[0,1,2].map(i=>{const t=v('g'+i).value.trim(),o=old.find(x=>x.t===t);return {t,type:v('k'+i).value,step:v('s'+i).value.trim(),pct:o?o.pct:0,at:o?o.at:Date.now()}}).filter(x=>x.t);save();home()};
+}
+const DAILY=['පොඩි පියවරක් අදත්','ඊයේට වඩා ටිකක් හොඳින්','ඔයාට පුළුවන්','අද කෙනෙක්ට හිනාවක් දෙන්න','විවේකයත් වැදගත්','පටන් ගත්තොත් බාගයක් ඉවරයි','අලුත් දෙයක් බලමු'];
+const reveal=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getDate()===1};
+function streak(){const d=new Date();if(!S.done[day(d)])d.setDate(d.getDate()-1);let n=0;while(S.done[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function setCover(f){if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=640;c.height=i.height*640/i.width;c.getContext('2d').drawImage(i,0,0,c.width,c.height);S.cover=c.toDataURL('image/jpeg',.7);save();home()};i.src=URL.createObjectURL(f)}
+const hash=t=>String([...t].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7));
+function setPin(){app.innerHTML='<h1>🔒 Password</h1><label>අලුත් password එක (අකුරු 4ට වැඩි). හිස්ව තිබ්බොත් අයින් වෙනවා.<input type="password" id="np" style="display:block;width:100%;padding:11px"></label><p id="pm"></p><button id="sp">සුරකින්න</button>';sp.onclick=()=>{const v=np.value;if(v&&v.length<4){pm.textContent='අකුරු 4ක්වත් ඕනේ.';return}S.pin=v?hash(v):'';save();home()}}
+function lock(){app.innerHTML='<h1>🔒 A Friend</h1><label>Password<input type="password" id="lp" style="display:block;width:100%;padding:11px"></label><p id="lm"></p><button id="un">ඇතුළු වෙන්න</button>';un.onclick=()=>{if(hash(lp.value)===S.pin)home();else lm.textContent='Password එක වැරදියි.'}}
+const L=`මට ඔයාව ටිකක් අඳුරවලා දෙන්න.|Tell me a little about you.|உங்களைப் பற்றிச் சொல்லுங்கள்.
+වයස|Age|வயது
+ඔයා මොනවද කරන්නේ?|What do you do?|நீங்கள் என்ன செய்கிறீர்கள்?
+ඉගෙන ගන්නවා|Studying|படிக்கிறேன்
+රැකියාවක් කරනවා|Working|வேலை செய்கிறேன்
+සම්බන්ධතාවය|Relationship|உறவு நிலை
+නැහැ|No|இல்லை
+අද කාලසටහන|Today's schedule|இன்றைய அட்டவணை
+අද|Today|இன்று
+මගේ වෙලාවල් දාන්න|Set my times|என் நேரங்களைச் சேர்
+භාග සටහන|
+ඉක්මන් අභියෝගයක්|Quick challenge|விரைவுச் சவால்
+සල්ලි සහ ඉතුරුම්|Money and savings|பணம் மற்றும் சேமிப்பு
+ඉලක්ක හදන්න|Edit goals|இலக்குகளை மாற்று
+2027 ඉලක්ක|2027 goals|2027 இலக்குகள்
+සාරාංශය|Summary|சுருக்கம்
+සහතිකය|Certificate|சான்றிதழ்
+ෆොටෝ|Photo|படம்
+තව පුරුද්දක් එකතු කරන්න|Add another habit|மற்றொரு பழக்கம்
+එකතු කරන්න|Add|சேர்
+විස්තර වෙනස් කරන්න|Edit profile|விவரத்தை மாற்று
+ආයුබෝවන්! පොඩි එකකින් පටන් ගමු.|Welcome! Let's start small.|வணக்கம்! சிறிதாகத் தொடங்குவோம்.
+නියමයි! තව එකක් කරමු.|Great! One more.|அருமை! இன்னொன்று.
+වතුර බොන්න|Drink water|தண்ணீர் குடி
+පාඩම් කරන්න|Study|படி
+ව්‍යායාම|Exercise|உடற்பயிற்சி
+හොඳ පුරුද්ද|Good habit|நல்ல பழக்கம்
+වෙලාවට නිදාගන්න|Sleep on time|நேரத்திற்கு தூங்கு
+දවස්|Days|நாட்கள்`.split('\n').map(l=>l.split('|')).filter(a=>a[1]).sort((a,b)=>b[0].length-a[0].length);
+let lg='si';try{lg=localStorage.getItem('aflang')||'si'}catch(e){}
+function translate(){
+ if(lg==='si')return;const i=lg==='en'?1:2,w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){let v=n.nodeValue;for(const a of L){const k=a[0];if(v.trim()===k||v.startsWith(k+' ')||(k.length>8&&v.includes(k)))v=v.replace(k,a[i])}if(v!==n.nodeValue)n.nodeValue=v}
+}
+new MutationObserver(translate).observe(app,{childList:true,subtree:true});
+lang.value=lg;lang.onchange=()=>{lg=lang.value;try{localStorage.setItem('aflang',lg)}catch(e){}document.getElementById('lp')?lock():S?home():setup()};
+!S?setup():S.pin?lock():home();
+</script></body></html>
